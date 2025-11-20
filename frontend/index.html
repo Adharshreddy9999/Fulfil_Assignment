@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acme Product Importer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand">Acme Product Importer</div>
+        <nav class="nav">
+          <button class="nav-item active" data-target="upload-section">Upload CSV</button>
+          <button class="nav-item" data-target="products-section">Products</button>
+          <button class="nav-item" data-target="webhooks-section">Webhooks</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main">
+      <section id="upload-section" class="panel visible">
+        <h1>CSV Import</h1>
+        <p>Upload a CSV file with up to 500,000 products. SKU must be present in each row.</p>
+        <form id="uploadForm" class="card" enctype="multipart/form-data">
+          <div class="field-group">
+            <label for="csvFile">CSV file</label>
+            <input id="csvFile" name="file" type="file" accept=".csv" required />
+          </div>
+          <div class="actions">
+            <button type="submit" id="uploadButton" class="primary">Start Import</button>
+            <button type="button" id="uploadRetryButton" class="secondary" style="display: none;">Retry</button>
+          </div>
+          <div class="progress-block" id="uploadProgressBlock" style="display: none;">
+            <div class="progress-label" id="uploadStatusText">Waiting to start</div>
+            <div class="progress">
+              <div class="progress-bar" id="uploadProgressBar"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="uploadCounts"></span>
+            </div>
+          </div>
+          <div class="message" id="uploadMessage"></div>
+        </form>
+      </section>
+
+      <section id="products-section" class="panel">
+        <h1>Products</h1>
+
+        <div class="card">
+          <form id="productFilterForm" class="filters">
+            <div class="field-group-inline">
+              <label for="filterSku">SKU</label>
+              <input id="filterSku" type="text" />
+            </div>
+            <div class="field-group-inline">
+              <label for="filterName">Name</label>
+              <input id="filterName" type="text" />
+            </div>
+            <div class="field-group-inline">
+              <label for="filterDescription">Description</label>
+              <input id="filterDescription" type="text" />
+            </div>
+            <div class="field-group-inline">
+              <label for="filterActive">Active</label>
+              <select id="filterActive">
+                <option value="">All</option>
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </select>
+            </div>
+            <div class="actions-inline">
+              <button type="submit" class="primary">Apply Filters</button>
+              <button type="button" id="productFilterClear" class="secondary">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="toolbar">
+          <div id="productSummary"></div>
+          <button id="bulkDeleteButton" class="danger">Delete All Products</button>
+        </div>
+
+        <div class="card table-card">
+          <table class="table" id="productTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>SKU</th>
+                <th>Name</th>
+                 <!-- Removed Price and Currency columns -->
+                <th>Active</th>
+                <th>Description</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="pagination">
+            <button id="productPrevPage" class="secondary">Prev</button>
+            <span id="productPageInfo"></span>
+            <button id="productNextPage" class="secondary">Next</button>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <form id="productCreateForm" class="card">
+            <h2>Create Product</h2>
+            <div class="field-group">
+              <label for="createSku">SKU</label>
+              <input id="createSku" type="text" required />
+            </div>
+            <div class="field-group">
+              <label for="createName">Name</label>
+              <input id="createName" type="text" required />
+            </div>
+            <div class="field-group">
+              <label for="createDescription">Description</label>
+              <textarea id="createDescription" rows="2"></textarea>
+            </div>
+            <div class="field-group-inline">
+                 <!-- Removed Price and Currency fields for Create Product -->
+            </div>
+            <div class="field-group-inline">
+              <label>
+                <input id="createActive" type="checkbox" checked />
+                Active
+              </label>
+            </div>
+            <div class="actions">
+              <button type="submit" class="primary">Create</button>
+            </div>
+          </form>
+
+          <form id="productEditForm" class="card">
+            <h2>Edit Product</h2>
+            <input type="hidden" id="editProductId" />
+            <div class="field-group">
+              <label for="editSku">SKU (read-only)</label>
+              <input id="editSku" type="text" disabled />
+            </div>
+            <div class="field-group">
+              <label for="editName">Name</label>
+              <input id="editName" type="text" />
+            </div>
+            <div class="field-group">
+              <label for="editDescription">Description</label>
+              <textarea id="editDescription" rows="2"></textarea>
+            </div>
+            <div class="field-group-inline">
+                 <!-- Removed Price and Currency fields for Edit Product -->
+            </div>
+            <div class="field-group-inline">
+              <label>
+                <input id="editActive" type="checkbox" />
+                Active
+              </label>
+            </div>
+            <div class="actions">
+              <button type="submit" class="primary">Save Changes</button>
+              <button type="button" id="editCancel" class="secondary">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="message" id="productMessage"></div>
+      </section>
+
+      <section id="webhooks-section" class="panel">
+        <h1>Webhooks</h1>
+        <p>Configure webhooks to receive events such as product changes and import completion.</p>
+
+        <div class="card table-card">
+          <table class="table" id="webhookTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>URL</th>
+                <th>Event Type</th>
+                <th>Active</th>
+                <th>Description</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <form id="webhookForm" class="card">
+          <h2>Webhook Details</h2>
+          <input type="hidden" id="webhookId" />
+          <div class="field-group">
+            <label for="webhookUrl">URL</label>
+            <input id="webhookUrl" type="url" required />
+          </div>
+          <div class="field-group">
+            <label for="webhookEventType">Event Type</label>
+            <input id="webhookEventType" type="text" placeholder="product.created, import.completed" required />
+          </div>
+          <div class="field-group">
+            <label for="webhookDescription">Description</label>
+            <textarea id="webhookDescription" rows="2"></textarea>
+          </div>
+          <div class="field-group-inline">
+            <label>
+              <input id="webhookActive" type="checkbox" checked />
+              Active
+            </label>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary">Save Webhook</button>
+            <button type="button" id="webhookReset" class="secondary">Reset</button>
+          </div>
+        </form>
+
+        <div class="message" id="webhookMessage"></div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
